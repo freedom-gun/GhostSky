@@ -9,6 +9,7 @@ local skyEnabled = false
 local noclipEnabled = true
 local peekSky = false
 local isMinimized = false
+local currentTheme = "hud" -- "hud" (Foto 1) | "light" (Foto 2)
 
 local SKY_HEIGHT = 650
 local MIN_HEIGHT = 50
@@ -91,6 +92,99 @@ local function getCharParts()
 	return char, hum, root
 end
 
+--------------------------- THEME TOKENS ---------------------------
+local THEMES = {
+	hud = {
+		panelBg = Color3.fromRGB(10, 18, 28),
+		panelTrans = 0.05,
+		gradColors = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 34, 52)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(8, 15, 24)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 32, 48)),
+		}),
+		strokeColor = Color3.fromRGB(24, 185, 255),
+		strokeTrans = 0.15,
+		cornerRadius = 4,
+		accentColor = Color3.fromRGB(24, 185, 255),
+		titleText = Color3.fromRGB(215, 248, 255),
+		labelText = Color3.fromRGB(180, 215, 238),
+		valueText = Color3.fromRGB(56, 225, 255),
+		dividerColor = Color3.fromRGB(24, 185, 255),
+		dividerTrans = 0.55,
+		gridColor = Color3.fromRGB(24, 168, 245),
+		gridTrans = 0.90,
+		trackBg = Color3.fromRGB(14, 24, 36),
+		trackStroke = Color3.fromRGB(24, 185, 255),
+		fillGrad = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 145, 225)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(72, 245, 255)),
+		}),
+		knobBg = Color3.fromRGB(220, 250, 255),
+		miniBg = Color3.fromRGB(10, 20, 32),
+		miniStroke = Color3.fromRGB(24, 205, 255),
+		themeBtnBg = Color3.fromRGB(18, 56, 84),
+		themeBtnLabel = "HUD",
+		minBtnBg = Color3.fromRGB(20, 52, 74),
+		closeBtnBg = Color3.fromRGB(130, 34, 52),
+		offBg = Color3.fromRGB(115, 32, 48),
+		offStroke = Color3.fromRGB(255, 95, 125),
+		onBg = Color3.fromRGB(14, 120, 82),
+		onStroke = Color3.fromRGB(56, 255, 185),
+		neutralBg = Color3.fromRGB(20, 36, 54),
+		neutralStroke = Color3.fromRGB(75, 155, 205),
+		peekBg = Color3.fromRGB(145, 92, 22),
+		peekStroke = Color3.fromRGB(255, 205, 85),
+		resyncBg = Color3.fromRGB(18, 74, 122),
+		resyncStroke = Color3.fromRGB(56, 205, 255),
+		dropBg = Color3.fromRGB(130, 68, 24),
+		dropStroke = Color3.fromRGB(255, 168, 72),
+	},
+	light = {
+		panelBg = Color3.fromRGB(245, 248, 252),
+		panelTrans = 0,
+		gradColors = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(240, 245, 250)),
+		}),
+		strokeColor = Color3.fromRGB(218, 226, 236),
+		strokeTrans = 0,
+		cornerRadius = 12,
+		accentColor = Color3.fromRGB(22, 119, 255),
+		titleText = Color3.fromRGB(24, 34, 52),
+		labelText = Color3.fromRGB(92, 106, 128),
+		valueText = Color3.fromRGB(22, 119, 255),
+		dividerColor = Color3.fromRGB(226, 232, 240),
+		dividerTrans = 0,
+		gridColor = Color3.fromRGB(22, 119, 255),
+		gridTrans = 1,
+		trackBg = Color3.fromRGB(226, 233, 242),
+		trackStroke = Color3.fromRGB(203, 213, 225),
+		fillGrad = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 119, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 165, 233)),
+		}),
+		knobBg = Color3.fromRGB(255, 255, 255),
+		miniBg = Color3.fromRGB(255, 255, 255),
+		miniStroke = Color3.fromRGB(22, 119, 255),
+		themeBtnBg = Color3.fromRGB(232, 242, 255),
+		themeBtnLabel = "LITE",
+		minBtnBg = Color3.fromRGB(235, 240, 247),
+		closeBtnBg = Color3.fromRGB(254, 226, 226),
+		offBg = Color3.fromRGB(239, 68, 68),
+		offStroke = Color3.fromRGB(248, 113, 113),
+		onBg = Color3.fromRGB(16, 185, 129),
+		onStroke = Color3.fromRGB(52, 211, 153),
+		neutralBg = Color3.fromRGB(255, 255, 255),
+		neutralStroke = Color3.fromRGB(203, 213, 225),
+		peekBg = Color3.fromRGB(245, 158, 11),
+		peekStroke = Color3.fromRGB(251, 191, 36),
+		resyncBg = Color3.fromRGB(22, 119, 255),
+		resyncStroke = Color3.fromRGB(59, 130, 246),
+		dropBg = Color3.fromRGB(249, 115, 22),
+		dropStroke = Color3.fromRGB(251, 146, 60),
+	},
+}
+
 --------------------------- GUI ---------------------------
 local function getGuiParent()
 	local ok, cg = pcall(function()
@@ -123,101 +217,114 @@ gui.Name = "SkySyncPOVFinalGUI"
 gui.ResetOnSpawn = false
 gui.Parent = parentGui
 
--- Main Panel (Bertekstur Metallic + Grid Ringan)
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 238, 0, 290)
+main.Size = UDim2.new(0, 246, 0, 294)
 main.Position = UDim2.new(0, 20, 0, 120)
-main.BackgroundColor3 = Color3.fromRGB(16, 19, 29)
-main.BackgroundTransparency = 0.08
+main.BackgroundColor3 = THEMES.hud.panelBg
+main.BackgroundTransparency = THEMES.hud.panelTrans
 main.BorderSizePixel = 0
 main.Active = true
 main.Draggable = true
 main.ClipsDescendants = true
 main.Parent = gui
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 14)
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, THEMES.hud.cornerRadius)
+mainCorner.Parent = main
 
 local mainGrad = Instance.new("UIGradient")
-mainGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 35, 56)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(15, 18, 28)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 24, 34)),
-})
+mainGrad.Color = THEMES.hud.gradColors
 mainGrad.Rotation = 135
 mainGrad.Parent = main
 
 local mainStroke = Instance.new("UIStroke")
-mainStroke.Thickness = 1.4
-mainStroke.Color = Color3.fromRGB(0, 225, 255)
-mainStroke.Transparency = 0.35
+mainStroke.Thickness = 1.5
+mainStroke.Color = THEMES.hud.strokeColor
+mainStroke.Transparency = THEMES.hud.strokeTrans
 mainStroke.Parent = main
 
--- Tekstur scanline / garis diagonal tipis (statis, 0 lag)
-local textureLayer = Instance.new("Frame")
-textureLayer.Size = UDim2.new(1, 0, 1, 0)
-textureLayer.BackgroundTransparency = 1
-textureLayer.ZIndex = 0
-textureLayer.Parent = main
+-- Aksen HUD (Foto 1): corner brackets + grid tipis
+local hudOverlay = Instance.new("Frame")
+hudOverlay.Size = UDim2.new(1, 0, 1, 0)
+hudOverlay.BackgroundTransparency = 1
+hudOverlay.ZIndex = 1
+hudOverlay.Parent = main
 
-for i = 1, 8 do
-	local stripe = Instance.new("Frame")
-	stripe.Size = UDim2.new(1.5, 0, 0, 1)
-	stripe.Position = UDim2.new(-0.25, 0, (i / 9), 0)
-	stripe.BackgroundColor3 = Color3.fromRGB(0, 235, 255)
-	stripe.BackgroundTransparency = 0.92
-	stripe.BorderSizePixel = 0
-	stripe.ZIndex = 0
-	stripe.Parent = textureLayer
+local function makeHudBracket(name, size, pos, anchor)
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.Size = size
+	f.Position = pos
+	f.AnchorPoint = anchor or Vector2.new(0, 0)
+	f.BackgroundColor3 = Color3.fromRGB(24, 185, 255)
+	f.BorderSizePixel = 0
+	f.ZIndex = 4
+	f.Parent = hudOverlay
+	return f
 end
 
--- Accent glow bar atas
+makeHudBracket("TL_H", UDim2.new(0, 26, 0, 3), UDim2.new(0, 0, 0, 0))
+makeHudBracket("TL_V", UDim2.new(0, 3, 0, 18), UDim2.new(0, 0, 0, 0))
+makeHudBracket("BR_H", UDim2.new(0, 34, 0, 3), UDim2.new(1, 0, 1, 0), Vector2.new(1, 1))
+makeHudBracket("BR_V", UDim2.new(0, 3, 0, 16), UDim2.new(1, 0, 1, 0), Vector2.new(1, 1))
+
+for i = 1, 6 do
+	local hLine = Instance.new("Frame")
+	hLine.Size = UDim2.new(1, 0, 0, 1)
+	hLine.Position = UDim2.new(0, 0, i / 7, 0)
+	hLine.BackgroundColor3 = THEMES.hud.gridColor
+	hLine.BackgroundTransparency = THEMES.hud.gridTrans
+	hLine.BorderSizePixel = 0
+	hLine.ZIndex = 0
+	hLine.Parent = hudOverlay
+end
+
 local topAccent = Instance.new("Frame")
 topAccent.Size = UDim2.new(1, -24, 0, 2)
 topAccent.Position = UDim2.new(0, 12, 0, 0)
-topAccent.BackgroundColor3 = Color3.fromRGB(0, 240, 255)
+topAccent.BackgroundColor3 = THEMES.hud.accentColor
 topAccent.BorderSizePixel = 0
-topAccent.ZIndex = 2
+topAccent.ZIndex = 3
 topAccent.Parent = main
-local topAccentGrad = Instance.new("UIGradient")
-topAccentGrad.Transparency = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 1),
-	NumberSequenceKeypoint.new(0.5, 0.1),
-	NumberSequenceKeypoint.new(1, 1),
-})
-topAccentGrad.Parent = topAccent
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -66, 0, 28)
+title.Size = UDim2.new(1, -118, 0, 28)
 title.Position = UDim2.new(0, 12, 0, 6)
 title.BackgroundTransparency = 1
 title.Text = "SKY SYNC POV"
-title.TextColor3 = Color3.fromRGB(220, 248, 255)
+title.TextColor3 = THEMES.hud.titleText
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 13
 title.TextXAlignment = Enum.TextXAlignment.Left
-title.ZIndex = 2
+title.ZIndex = 3
 title.Parent = main
 
-local function styleMiniHeaderBtn(btn, bgColor)
-	btn.BackgroundColor3 = bgColor
-	btn.TextColor3 = Color3.new(1, 1, 1)
+local function styleHeaderBtn(btn, radius)
 	btn.Font = Enum.Font.GothamBold
 	btn.BorderSizePixel = 0
-	btn.ZIndex = 3
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
-	local s = Instance.new("UIStroke")
-	s.Color = Color3.fromRGB(255, 255, 255)
-	s.Transparency = 0.78
+	btn.ZIndex = 4
+	local c = btn:FindFirstChildOfClass("UICorner") or Instance.new("UICorner", btn)
+	c.CornerRadius = UDim.new(0, radius)
+	local s = btn:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke", btn)
 	s.Thickness = 1
-	s.Parent = btn
+	return c, s
 end
+
+local themeBtn = Instance.new("TextButton")
+themeBtn.Size = UDim2.new(0, 44, 0, 24)
+themeBtn.Position = UDim2.new(1, -106, 0, 8)
+themeBtn.Text = "HUD"
+themeBtn.TextSize = 10
+themeBtn.Parent = main
+local themeCorner, themeStroke = styleHeaderBtn(themeBtn, 5)
 
 local minBtn = Instance.new("TextButton")
 minBtn.Size = UDim2.new(0, 24, 0, 24)
-minBtn.Position = UDim2.new(1, -56, 0, 8)
+minBtn.Position = UDim2.new(1, -57, 0, 8)
 minBtn.Text = "-"
 minBtn.TextSize = 14
 minBtn.Parent = main
-styleMiniHeaderBtn(minBtn, Color3.fromRGB(48, 62, 88))
+local minCorner, minStroke = styleHeaderBtn(minBtn, 5)
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.new(0, 24, 0, 24)
@@ -225,76 +332,60 @@ closeBtn.Position = UDim2.new(1, -29, 0, 8)
 closeBtn.Text = "X"
 closeBtn.TextSize = 11
 closeBtn.Parent = main
-styleMiniHeaderBtn(closeBtn, Color3.fromRGB(165, 48, 62))
+local closeCorner, closeStroke = styleHeaderBtn(closeBtn, 5)
 
--- Garis pemisah header
 local divider = Instance.new("Frame")
 divider.Size = UDim2.new(1, -20, 0, 1)
-divider.Position = UDim2.new(0, 10, 0, 36)
-divider.BackgroundColor3 = Color3.fromRGB(0, 215, 255)
-divider.BackgroundTransparency = 0.78
+divider.Position = UDim2.new(0, 10, 0, 38)
+divider.BackgroundColor3 = THEMES.hud.dividerColor
+divider.BackgroundTransparency = THEMES.hud.dividerTrans
 divider.BorderSizePixel = 0
-divider.ZIndex = 2
+divider.ZIndex = 3
 divider.Parent = main
 
 local function applyBtnStyle(btn, bg, strokeCol)
 	btn.BackgroundColor3 = bg
 	btn.BorderSizePixel = 0
-	btn.ZIndex = 2
-	local grad = btn:FindFirstChildOfClass("UIGradient")
-	if not grad then
-		grad = Instance.new("UIGradient")
-		grad.Rotation = 90
-		grad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 195, 215)),
-		})
-		grad.Parent = btn
-	end
-	local st = btn:FindFirstChildOfClass("UIStroke")
-	if not st then
-		st = Instance.new("UIStroke")
-		st.Thickness = 1
-		st.Parent = btn
-	end
-	st.Color = strokeCol or Color3.fromRGB(0, 230, 255)
-	st.Transparency = 0.6
+	btn.ZIndex = 3
+	local c = btn:FindFirstChildOfClass("UICorner") or Instance.new("UICorner", btn)
+	c.CornerRadius = UDim.new(0, currentTheme == "light" and 8 or 3)
+	local st = btn:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke", btn)
+	st.Thickness = 1
+	st.Color = strokeCol
+	st.Transparency = currentTheme == "light" and 0.35 or 0.15
 end
 
 local toggleBtn = Instance.new("TextButton")
-toggleBtn.Size = UDim2.new(1, -20, 0, 35)
-toggleBtn.Position = UDim2.new(0, 10, 0, 44)
+toggleBtn.Size = UDim2.new(1, -20, 0, 36)
+toggleBtn.Position = UDim2.new(0, 10, 0, 46)
 toggleBtn.Text = "OFF"
 toggleBtn.TextColor3 = Color3.new(1, 1, 1)
 toggleBtn.Font = Enum.Font.GothamBold
 toggleBtn.TextSize = 13
 toggleBtn.Parent = main
-Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 9)
-applyBtnStyle(toggleBtn, Color3.fromRGB(145, 46, 58), Color3.fromRGB(255, 110, 125))
 
 local function createSlider(parent, yPos, labelText, minVal, maxVal, initialVal, suffix)
 	local container = Instance.new("Frame")
-	container.Size = UDim2.new(1, -20, 0, 46)
+	container.Size = UDim2.new(1, -20, 0, 48)
 	container.Position = UDim2.new(0, 10, 0, yPos)
 	container.BackgroundTransparency = 1
-	container.ZIndex = 2
+	container.ZIndex = 3
 	container.Parent = parent
 
 	local topRow = Instance.new("Frame")
 	topRow.Size = UDim2.new(1, 0, 0, 18)
 	topRow.BackgroundTransparency = 1
-	topRow.ZIndex = 2
+	topRow.ZIndex = 3
 	topRow.Parent = container
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.55, 0, 1, 0)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = labelText
-	lbl.TextColor3 = Color3.fromRGB(205, 220, 238)
 	lbl.Font = Enum.Font.GothamSemibold
 	lbl.TextSize = 11
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.ZIndex = 2
+	lbl.ZIndex = 3
 	lbl.Parent = topRow
 
 	local valLbl = Instance.new("TextLabel")
@@ -302,26 +393,22 @@ local function createSlider(parent, yPos, labelText, minVal, maxVal, initialVal,
 	valLbl.Position = UDim2.new(0.55, 0, 0, 0)
 	valLbl.BackgroundTransparency = 1
 	valLbl.Text = tostring(initialVal) .. (suffix or "")
-	valLbl.TextColor3 = Color3.fromRGB(95, 240, 255)
 	valLbl.Font = Enum.Font.GothamBold
 	valLbl.TextSize = 11
 	valLbl.TextXAlignment = Enum.TextXAlignment.Right
-	valLbl.ZIndex = 2
+	valLbl.ZIndex = 3
 	valLbl.Parent = topRow
 
 	local track = Instance.new("Frame")
 	track.Size = UDim2.new(1, 0, 0, 11)
-	track.Position = UDim2.new(0, 0, 0, 25)
-	track.BackgroundColor3 = Color3.fromRGB(26, 32, 48)
+	track.Position = UDim2.new(0, 0, 0, 26)
 	track.BorderSizePixel = 0
 	track.Active = true
-	track.ZIndex = 2
+	track.ZIndex = 3
 	track.Parent = container
 	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
 
 	local tStroke = Instance.new("UIStroke")
-	tStroke.Color = Color3.fromRGB(0, 195, 225)
-	tStroke.Transparency = 0.72
 	tStroke.Thickness = 1
 	tStroke.Parent = track
 
@@ -329,38 +416,36 @@ local function createSlider(parent, yPos, labelText, minVal, maxVal, initialVal,
 
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.new(ratio, 0, 1, 0)
-	fill.BackgroundColor3 = Color3.fromRGB(0, 210, 245)
+	fill.BackgroundColor3 = Color3.new(1, 1, 1)
 	fill.BorderSizePixel = 0
-	fill.ZIndex = 2
+	fill.ZIndex = 3
 	fill.Parent = track
 	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
 
 	local fillGrad = Instance.new("UIGradient")
-	fillGrad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 130, 215)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 250, 255)),
-	})
 	fillGrad.Parent = fill
 
 	local knob = Instance.new("TextButton")
 	knob.Size = UDim2.new(0, 19, 0, 19)
 	knob.Position = UDim2.new(ratio, -9, 0.5, -9)
-	knob.BackgroundColor3 = Color3.fromRGB(238, 250, 255)
 	knob.Text = ""
 	knob.AutoButtonColor = false
-	knob.ZIndex = 3
+	knob.ZIndex = 4
 	knob.Parent = track
 	Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
 
 	local kStroke = Instance.new("UIStroke")
-	kStroke.Color = Color3.fromRGB(0, 225, 255)
 	kStroke.Thickness = 1.6
 	kStroke.Parent = knob
 
 	return {
 		track = track,
 		fill = fill,
+		fillGrad = fillGrad,
+		tStroke = tStroke,
 		knob = knob,
+		kStroke = kStroke,
+		lbl = lbl,
 		valLbl = valLbl,
 		minVal = minVal,
 		maxVal = maxVal,
@@ -369,42 +454,36 @@ local function createSlider(parent, yPos, labelText, minVal, maxVal, initialVal,
 	}
 end
 
-local heightSlider = createSlider(main, 86, "Tinggi", MIN_HEIGHT, MAX_HEIGHT, SKY_HEIGHT, "m")
-local speedSlider = createSlider(main, 136, "Speed", MIN_SPEED, MAX_SPEED, WALK_SPEED, "")
+local heightSlider = createSlider(main, 90, "Tinggi", MIN_HEIGHT, MAX_HEIGHT, SKY_HEIGHT, "m")
+local speedSlider = createSlider(main, 140, "Speed", MIN_SPEED, MAX_SPEED, WALK_SPEED, "")
 
 local subRow = Instance.new("Frame")
 subRow.Size = UDim2.new(1, -20, 0, 32)
-subRow.Position = UDim2.new(0, 10, 0, 194)
+subRow.Position = UDim2.new(0, 10, 0, 198)
 subRow.BackgroundTransparency = 1
-subRow.ZIndex = 2
+subRow.ZIndex = 3
 subRow.Parent = main
 
 local noclipBtn = Instance.new("TextButton")
 noclipBtn.Size = UDim2.new(0.49, -2, 1, 0)
 noclipBtn.Text = "NoClip: ON"
-noclipBtn.TextColor3 = Color3.new(1, 1, 1)
 noclipBtn.Font = Enum.Font.GothamBold
 noclipBtn.TextSize = 11
 noclipBtn.Parent = subRow
-Instance.new("UICorner", noclipBtn).CornerRadius = UDim.new(0, 8)
-applyBtnStyle(noclipBtn, Color3.fromRGB(36, 112, 175), Color3.fromRGB(90, 200, 255))
 
 local peekBtn = Instance.new("TextButton")
 peekBtn.Size = UDim2.new(0.49, -2, 1, 0)
 peekBtn.Position = UDim2.new(0.51, 2, 0, 0)
 peekBtn.Text = "Peek: OFF"
-peekBtn.TextColor3 = Color3.new(1, 1, 1)
 peekBtn.Font = Enum.Font.GothamBold
 peekBtn.TextSize = 11
 peekBtn.Parent = subRow
-Instance.new("UICorner", peekBtn).CornerRadius = UDim.new(0, 8)
-applyBtnStyle(peekBtn, Color3.fromRGB(48, 52, 72), Color3.fromRGB(120, 135, 175))
 
 local actionRow = Instance.new("Frame")
 actionRow.Size = UDim2.new(1, -20, 0, 34)
-actionRow.Position = UDim2.new(0, 10, 0, 236)
+actionRow.Position = UDim2.new(0, 10, 0, 240)
 actionRow.BackgroundTransparency = 1
-actionRow.ZIndex = 2
+actionRow.ZIndex = 3
 actionRow.Parent = main
 
 local resyncBtn = Instance.new("TextButton")
@@ -414,8 +493,6 @@ resyncBtn.TextColor3 = Color3.new(1, 1, 1)
 resyncBtn.Font = Enum.Font.GothamBold
 resyncBtn.TextSize = 11
 resyncBtn.Parent = actionRow
-Instance.new("UICorner", resyncBtn).CornerRadius = UDim.new(0, 8)
-applyBtnStyle(resyncBtn, Color3.fromRGB(48, 84, 128), Color3.fromRGB(100, 175, 255))
 
 local dropBtn = Instance.new("TextButton")
 dropBtn.Size = UDim2.new(0.49, -2, 1, 0)
@@ -425,16 +502,14 @@ dropBtn.TextColor3 = Color3.new(1, 1, 1)
 dropBtn.Font = Enum.Font.GothamBold
 dropBtn.TextSize = 11
 dropBtn.Parent = actionRow
-Instance.new("UICorner", dropBtn).CornerRadius = UDim.new(0, 8)
-applyBtnStyle(dropBtn, Color3.fromRGB(142, 84, 34), Color3.fromRGB(255, 180, 90))
 
 --------------------------- FLOATING 3D LOGO (MINIMIZE) ---------------------------
 local miniIcon = Instance.new("Frame")
 miniIcon.Name = "SkySyncMini3D"
 miniIcon.Size = UDim2.new(0, 56, 0, 56)
 miniIcon.Position = UDim2.new(0, 24, 0, 130)
-miniIcon.BackgroundColor3 = Color3.fromRGB(14, 20, 32)
-miniIcon.BackgroundTransparency = 0.12
+miniIcon.BackgroundColor3 = THEMES.hud.miniBg
+miniIcon.BackgroundTransparency = 0.08
 miniIcon.BorderSizePixel = 0
 miniIcon.Active = true
 miniIcon.Draggable = true
@@ -444,8 +519,7 @@ Instance.new("UICorner", miniIcon).CornerRadius = UDim.new(1, 0)
 
 local miniStroke = Instance.new("UIStroke")
 miniStroke.Thickness = 1.8
-miniStroke.Color = Color3.fromRGB(0, 235, 255)
-miniStroke.Transparency = 0.2
+miniStroke.Color = THEMES.hud.miniStroke
 miniStroke.Parent = miniIcon
 
 local vp = Instance.new("ViewportFrame")
@@ -462,7 +536,6 @@ vpCam.CFrame = CFrame.new(Vector3.new(0, 0.8, 4.2), Vector3.new(0, 0, 0))
 vpCam.Parent = vp
 vp.CurrentCamera = vpCam
 
--- Logo 3D ringan: Inti kristal + cincin orbit
 local logoModel = Instance.new("Model")
 logoModel.Parent = vp
 
@@ -477,7 +550,7 @@ local ringPart = Instance.new("Part")
 ringPart.Size = Vector3.new(2.4, 0.22, 2.4)
 ringPart.Anchored = true
 ringPart.Material = Enum.Material.SmoothPlastic
-ringPart.Color = Color3.fromRGB(120, 90, 255)
+ringPart.Color = Color3.fromRGB(22, 119, 255)
 ringPart.Transparency = 0.25
 ringPart.Parent = logoModel
 
@@ -502,6 +575,97 @@ local function setIconSpin(enabled)
 			ringPart.CFrame = CFrame.Angles(math.rad(68), -spinAngle * 0.8, spinAngle * 0.3)
 		end)
 	end
+end
+
+--------------------------- THEME & BUTTON UPDATERS ---------------------------
+local function applySliderTheme(slider, t)
+	slider.lbl.TextColor3 = t.labelText
+	slider.valLbl.TextColor3 = t.valueText
+	slider.track.BackgroundColor3 = t.trackBg
+	slider.tStroke.Color = t.trackStroke
+	slider.fillGrad.Color = t.fillGrad
+	slider.knob.BackgroundColor3 = t.knobBg
+	slider.kStroke.Color = t.accentColor
+end
+
+local function updateButtons()
+	local t = THEMES[currentTheme]
+	local isLight = (currentTheme == "light")
+
+	main.BackgroundColor3 = t.panelBg
+	main.BackgroundTransparency = t.panelTrans
+	mainGrad.Color = t.gradColors
+	mainCorner.CornerRadius = UDim.new(0, t.cornerRadius)
+	mainStroke.Color = t.strokeColor
+	mainStroke.Transparency = t.strokeTrans
+
+	hudOverlay.Visible = not isLight
+	topAccent.Visible = not isLight
+	topAccent.BackgroundColor3 = t.accentColor
+
+	title.TextColor3 = t.titleText
+	divider.BackgroundColor3 = t.dividerColor
+	divider.BackgroundTransparency = t.dividerTrans
+
+	themeBtn.Text = t.themeBtnLabel
+	themeBtn.BackgroundColor3 = t.themeBtnBg
+	themeBtn.TextColor3 = isLight and Color3.fromRGB(22, 119, 255) or Color3.fromRGB(165, 238, 255)
+	themeCorner.CornerRadius = UDim.new(0, isLight and 7 or 4)
+	themeStroke.Color = t.accentColor
+	themeStroke.Transparency = isLight and 0.45 or 0.2
+
+	minBtn.BackgroundColor3 = t.minBtnBg
+	minBtn.TextColor3 = isLight and Color3.fromRGB(51, 65, 85) or Color3.new(1, 1, 1)
+	minCorner.CornerRadius = UDim.new(0, isLight and 7 or 4)
+	minStroke.Color = t.strokeColor
+	minStroke.Transparency = isLight and 0.2 or 0.65
+
+	closeBtn.BackgroundColor3 = t.closeBtnBg
+	closeBtn.TextColor3 = isLight and Color3.fromRGB(185, 28, 28) or Color3.new(1, 1, 1)
+	closeCorner.CornerRadius = UDim.new(0, isLight and 7 or 4)
+	closeStroke.Color = isLight and Color3.fromRGB(252, 165, 165) or Color3.fromRGB(255, 120, 140)
+	closeStroke.Transparency = 0.35
+
+	applySliderTheme(heightSlider, t)
+	applySliderTheme(speedSlider, t)
+
+	if skyEnabled then
+		toggleBtn.Text = "ON (Sync Sky)"
+		applyBtnStyle(toggleBtn, t.onBg, t.onStroke)
+	else
+		toggleBtn.Text = "OFF"
+		applyBtnStyle(toggleBtn, t.offBg, t.offStroke)
+	end
+
+	if noclipEnabled then
+		noclipBtn.Text = "NoClip: ON"
+		noclipBtn.TextColor3 = Color3.new(1, 1, 1)
+		applyBtnStyle(noclipBtn, t.resyncBg, t.resyncStroke)
+	else
+		noclipBtn.Text = "NoClip: OFF"
+		noclipBtn.TextColor3 = isLight and Color3.fromRGB(71, 85, 105) or Color3.fromRGB(210, 230, 245)
+		applyBtnStyle(noclipBtn, t.neutralBg, t.neutralStroke)
+	end
+
+	if peekSky then
+		peekBtn.Text = "Peek: SKY"
+		peekBtn.TextColor3 = Color3.new(1, 1, 1)
+		applyBtnStyle(peekBtn, t.peekBg, t.peekStroke)
+	else
+		peekBtn.Text = "Peek: OFF"
+		peekBtn.TextColor3 = isLight and Color3.fromRGB(71, 85, 105) or Color3.fromRGB(210, 230, 245)
+		applyBtnStyle(peekBtn, t.neutralBg, t.neutralStroke)
+	end
+
+	applyBtnStyle(resyncBtn, t.resyncBg, t.resyncStroke)
+	applyBtnStyle(dropBtn, t.dropBg, t.dropStroke)
+
+	miniIcon.BackgroundColor3 = t.miniBg
+	miniStroke.Color = t.miniStroke
+
+	main.Visible = not isMinimized
+	miniIcon.Visible = isMinimized
+	setIconSpin(isMinimized)
 end
 
 --------------------------- SPEED & HEIGHT HELPERS ---------------------------
@@ -888,36 +1052,6 @@ function ensureFloor(yPos, startPos)
 	end)
 end
 
-local function updateButtons()
-	if skyEnabled then
-		toggleBtn.Text = "ON (Sync Sky)"
-		applyBtnStyle(toggleBtn, Color3.fromRGB(28, 152, 86), Color3.fromRGB(90, 255, 165))
-	else
-		toggleBtn.Text = "OFF"
-		applyBtnStyle(toggleBtn, Color3.fromRGB(145, 46, 58), Color3.fromRGB(255, 110, 125))
-	end
-
-	if noclipEnabled then
-		noclipBtn.Text = "NoClip: ON"
-		applyBtnStyle(noclipBtn, Color3.fromRGB(36, 112, 175), Color3.fromRGB(90, 200, 255))
-	else
-		noclipBtn.Text = "NoClip: OFF"
-		applyBtnStyle(noclipBtn, Color3.fromRGB(48, 52, 72), Color3.fromRGB(120, 135, 175))
-	end
-
-	if peekSky then
-		peekBtn.Text = "Peek: SKY"
-		applyBtnStyle(peekBtn, Color3.fromRGB(168, 112, 34), Color3.fromRGB(255, 205, 110))
-	else
-		peekBtn.Text = "Peek: OFF"
-		applyBtnStyle(peekBtn, Color3.fromRGB(48, 52, 72), Color3.fromRGB(120, 135, 175))
-	end
-
-	main.Visible = not isMinimized
-	miniIcon.Visible = isMinimized
-	setIconSpin(isMinimized)
-end
-
 local function isRightSideTouch(pos)
 	local cam = workspace.CurrentCamera
 	local viewportX = cam and cam.ViewportSize.X or 1280
@@ -1274,6 +1408,12 @@ local function applySkySync(enable, dropToLastGround)
 end
 
 --------------------------- EVENTS ---------------------------
+themeBtn.MouseButton1Click:Connect(function()
+	if not isRunning then return end
+	currentTheme = (currentTheme == "hud") and "light" or "hud"
+	updateButtons()
+end)
+
 toggleBtn.MouseButton1Click:Connect(function()
 	if not isRunning then return end
 	skyEnabled = not skyEnabled
